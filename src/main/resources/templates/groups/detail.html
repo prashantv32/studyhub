@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page(${group.name}, ~{::#page})}">
+<body>
+<div id="page" th:classappend="'subj-' + ${group.subject.colorIndex}"
+     th:with="t=${(tab == 'notes' or tab == 'sessions' or tab == 'members') ? tab : 'discussion'}">
+
+    <!-- Header -->
+    <div class="group-head">
+        <div class="d-flex flex-wrap justify-content-between gap-3">
+            <div>
+                <span class="subject-tag" th:text="${group.subject.name}">Subject</span>
+                <h1 class="h2 mt-2 mb-1" th:text="${group.name}">Group name</h1>
+                <p class="text-muted mb-2" th:text="${group.description}">Description</p>
+                <div class="text-muted small d-flex flex-wrap gap-3">
+                    <span><i class="bi" th:classappend="${group.publicGroup} ? 'bi-globe2' : 'bi-lock'"></i>
+                        <span th:text="${group.publicGroup} ? 'Public group' : 'Private group'">Public</span></span>
+                    <span><i class="bi bi-people me-1"></i><span th:text="${memberCount} + ' of ' + ${group.maxMembers} + ' members'">3 of 20</span></span>
+                    <span><i class="bi bi-person-badge me-1"></i>Owner: <span th:text="${group.owner.fullName}">Owner</span></span>
+                </div>
+            </div>
+            <div class="d-flex align-items-start gap-2">
+                <form th:if="${state == 'NONE'}" th:action="@{/groups/{id}/join(id=${group.id})}" method="post">
+                    <button class="btn btn-primary" type="submit"
+                            th:text="${group.publicGroup} ? 'Join group' : 'Request to join'">Join group</button>
+                </form>
+                <span class="badge text-bg-warning fs-6" th:if="${state == 'PENDING'}">Request pending</span>
+                <form th:if="${state == 'MEMBER' or state == 'PENDING'}" th:action="@{/groups/{id}/leave(id=${group.id})}" method="post"
+                      onsubmit="return confirm('Leave this group?');">
+                    <button class="btn btn-outline-secondary" type="submit"
+                            th:text="${state == 'PENDING'} ? 'Cancel request' : 'Leave group'">Leave</button>
+                </form>
+                <span class="badge text-bg-success fs-6" th:if="${state == 'OWNER'}">You own this group</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Private group, not a member -->
+    <div class="empty" th:unless="${canView}">
+        <i class="bi bi-lock"></i>
+        This is a private group. Request to join to see its discussion, notes and sessions.
+    </div>
+
+    <div th:if="${canView}">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+            <li class="nav-item"><button class="nav-link" th:classappend="${t == 'discussion'} ? 'active'" type="button"
+                    data-bs-toggle="tab" data-bs-target="#tab-discussion"><i class="bi bi-chat-dots me-1"></i>Discussion</button></li>
+            <li class="nav-item"><button class="nav-link" th:classappend="${t == 'notes'} ? 'active'" type="button"
+                    data-bs-toggle="tab" data-bs-target="#tab-notes"><i class="bi bi-journal-text me-1"></i>Notes</button></li>
+            <li class="nav-item"><button class="nav-link" th:classappend="${t == 'sessions'} ? 'active'" type="button"
+                    data-bs-toggle="tab" data-bs-target="#tab-sessions"><i class="bi bi-calendar-event me-1"></i>Sessions</button></li>
+            <li class="nav-item"><button class="nav-link" th:classappend="${t == 'members'} ? 'active'" type="button"
+                    data-bs-toggle="tab" data-bs-target="#tab-members"><i class="bi bi-people me-1"></i>Members
+                    <span class="badge text-bg-warning" th:if="${isOwner and !#lists.isEmpty(pending)}" th:text="${#lists.size(pending)}">1</span></button></li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Discussion -->
+            <div class="tab-pane fade" id="tab-discussion" th:classappend="${t == 'discussion'} ? 'show active'">
+                <div class="panel">
+                    <form class="mb-3" th:if="${isMember}" th:action="@{/groups/{id}/posts(id=${group.id})}" method="post">
+                        <textarea class="form-control mb-2" name="text" rows="2" maxlength="800" required
+                                  placeholder="Ask a question or share a tip with the group"></textarea>
+                        <button class="btn btn-sm btn-primary" type="submit">Post</button>
+                    </form>
+                    <p class="text-muted" th:unless="${isMember}">Join the group to post.</p>
+                    <p class="text-muted mb-0" th:if="${#lists.isEmpty(posts)}">No posts yet. Start the discussion.</p>
+                    <div class="post" th:each="p : ${posts}">
+                        <span class="avatar" th:text="${p.author.initial}">A</span>
+                        <div>
+                            <strong th:text="${p.author.fullName}">Name</strong>
+                            <small class="text-muted ms-1" th:text="${#temporals.format(p.createdAt, 'dd MMM, HH:mm')}">date</small>
+                            <p class="mb-0" th:text="${p.text}">Post</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shared notes -->
+            <div class="tab-pane fade" id="tab-notes" th:classappend="${t == 'notes'} ? 'show active'">
+                <div class="panel">
+                    <form class="d-flex gap-2 mb-3" th:if="${isMember}" th:action="@{/groups/{id}/share(id=${group.id})}" method="post">
+                        <select class="form-select" name="noteId" aria-label="Note to share" required>
+                            <option value="">Choose one of your uploads or saved notes</option>
+                            <option th:each="n : ${shareable}" th:value="${n.id}" th:text="${n.title}">Note</option>
+                        </select>
+                        <button class="btn btn-primary text-nowrap" type="submit">Share with group</button>
+                    </form>
+                    <p class="text-muted mb-0" th:if="${#lists.isEmpty(sharedNotes)}">No notes shared yet.</p>
+                    <th:block th:each="sn : ${sharedNotes}" th:unless="${sn.note.removed}">
+                        <div class="session" th:classappend="'subj-' + ${sn.note.subject.colorIndex}">
+                            <i class="bi fs-3 text-muted" th:classappend="${sn.note.icon}"></i>
+                            <div class="flex-grow-1">
+                                <a class="fw-semibold text-decoration-none" th:href="@{/notes/{id}(id=${sn.note.id})}" th:text="${sn.note.title}">Title</a>
+                                <div class="small text-muted" th:text="'Shared by ' + ${sn.sharedBy.fullName}">Shared by</div>
+                            </div>
+                            <span class="subject-tag" th:text="${sn.note.subject.name}">Subject</span>
+                        </div>
+                    </th:block>
+                </div>
+            </div>
+
+            <!-- Sessions -->
+            <div class="tab-pane fade" id="tab-sessions" th:classappend="${t == 'sessions'} ? 'show active'">
+                <div class="panel">
+                    <form class="row g-2 mb-3 pb-3 border-bottom" th:if="${isOwner}" th:action="@{/groups/{id}/sessions(id=${group.id})}" method="post">
+                        <div class="col-md-4"><input class="form-control" name="title" placeholder="Session title" maxlength="80" required aria-label="Session title"></div>
+                        <div class="col-md-3"><input class="form-control" type="datetime-local" name="startsAt" required aria-label="Date and time"></div>
+                        <div class="col-md-3"><input class="form-control" name="location" placeholder="Room or meeting link" maxlength="120" required aria-label="Place or link"></div>
+                        <div class="col-md-2 d-grid"><button class="btn btn-primary" type="submit">Schedule</button></div>
+                    </form>
+                    <p class="text-muted mb-0" th:if="${#lists.isEmpty(sessions)}">No sessions scheduled yet.</p>
+                    <div class="session" th:each="s : ${sessions}">
+                        <div class="session__date">
+                            <small th:text="${#temporals.format(s.startsAt, 'MMM')}">Dec</small>
+                            <span class="fs-4" th:text="${#temporals.format(s.startsAt, 'dd')}">05</span>
+                        </div>
+                        <div class="flex-grow-1">
+                            <strong th:text="${s.title}">Session</strong>
+                            <div class="small text-muted" th:text="${#temporals.format(s.startsAt, 'EEEE, HH:mm')} + ' at ' + ${s.location}">Friday, 18:00 at Library</div>
+                            <div class="small text-muted"><i class="bi bi-person-check me-1"></i><span th:text="${#lists.size(s.attendees)} + ' attending'">2 attending</span></div>
+                        </div>
+                        <form th:if="${isMember}" th:action="@{/groups/{gid}/sessions/{sid}/attend(gid=${group.id},sid=${s.id})}" method="post">
+                            <button type="submit" class="btn btn-sm"
+                                    th:classappend="${s.isAttending(me.id)} ? 'btn-success' : 'btn-outline-primary'"
+                                    th:text="${s.isAttending(me.id)} ? 'Attending' : 'Attend session'">Attend session</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Members -->
+            <div class="tab-pane fade" id="tab-members" th:classappend="${t == 'members'} ? 'show active'">
+                <div class="panel">
+                    <div th:if="${isOwner and !#lists.isEmpty(pending)}" class="mb-3 pb-3 border-bottom">
+                        <h2 class="h6">Join requests</h2>
+                        <div class="d-flex align-items-center gap-2 py-2" th:each="m : ${pending}">
+                            <span class="avatar" th:text="${m.user.initial}">A</span>
+                            <span class="flex-grow-1" th:text="${m.user.fullName}">Name</span>
+                            <form th:action="@{/groups/{gid}/members/{mid}/approve(gid=${group.id},mid=${m.id})}" method="post">
+                                <button class="btn btn-sm btn-primary" type="submit">Approve</button>
+                            </form>
+                            <form th:action="@{/groups/{gid}/members/{mid}/remove(gid=${group.id},mid=${m.id})}" method="post">
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Reject</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 py-2" th:each="m : ${members}">
+                        <span class="avatar" th:text="${m.user.initial}">A</span>
+                        <span class="flex-grow-1">
+                            <span th:text="${m.user.fullName}">Name</span>
+                            <span class="badge-title ms-1" th:text="${m.user.badge}">Newcomer</span>
+                        </span>
+                        <span class="badge text-bg-success" th:if="${m.role.name() == 'OWNER'}">Owner</span>
+                        <form th:if="${isOwner and m.role.name() != 'OWNER'}"
+                              th:action="@{/groups/{gid}/members/{mid}/remove(gid=${group.id},mid=${m.id})}" method="post"
+                              onsubmit="return confirm('Remove this member?');">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

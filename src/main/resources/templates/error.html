@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/auth :: auth('Something went wrong', ~{::#page})}">
+<body>
+<div id="page" class="auth-card text-center">
+    <h1 th:text="${status}">404</h1>
+    <p class="lead" th:text="${#strings.isEmpty(message)} ? ${error} : ${message}">Page not found</p>
+    <p class="text-muted">Check the link, or head back and try again.</p>
+    <a class="btn btn-primary" th:href="@{/}">Back to home</a>
+</div>
+</body>
+</html>

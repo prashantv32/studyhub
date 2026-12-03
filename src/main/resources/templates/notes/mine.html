@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page(${heading}, ~{::#page})}">
+<body>
+<div id="page">
+    <div class="page-head">
+        <h1 th:text="${heading}">My uploads</h1>
+        <a class="btn btn-primary" th:href="@{/notes/new}"><i class="bi bi-cloud-arrow-up me-1"></i>Upload a note</a>
+    </div>
+
+    <div class="empty" th:if="${#lists.isEmpty(notes)}">
+        <i class="bi bi-journal-text"></i>
+        <span th:text="${emptyText}">Nothing here yet.</span>
+        <div class="mt-2"><a th:href="@{/notes}">Browse notes</a></div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3" th:unless="${#lists.isEmpty(notes)}">
+        <div class="col" th:each="n : ${notes}">
+            <div th:replace="~{fragments/components :: noteCard(${n})}"></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

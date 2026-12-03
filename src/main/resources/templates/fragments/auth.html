@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="auth(title, content)">
+<head th:replace="~{fragments/head :: head(${title})}"></head>
+<body>
+<main class="content content--auth">
+    <th:block th:replace="${content}"></th:block>
+</main>
+</body>
+</html>

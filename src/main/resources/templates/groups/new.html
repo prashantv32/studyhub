@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Create a group', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="page-head">
+        <div>
+            <h1>Create a study group</h1>
+            <p>You become the owner: you approve requests and schedule sessions.</p>
+        </div>
+    </div>
+
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}">Error</div>
+
+    <form class="panel" th:action="@{/groups}" th:object="${form}" method="post" novalidate>
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label" for="name">Group name</label>
+                <input class="form-control" type="text" id="name" th:field="*{name}" maxlength="60"
+                       placeholder="e.g. DBMS Exam Crunch" th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{name}">Error</div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="maxMembers">Max members</label>
+                <input class="form-control" type="number" id="maxMembers" th:field="*{maxMembers}" min="2" max="100"
+                       th:classappend="${#fields.hasErrors('maxMembers')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{maxMembers}">Error</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="subjectId">Subject</label>
+                <select class="form-select" id="subjectId" th:field="*{subjectId}"
+                        th:classappend="${#fields.hasErrors('subjectId')} ? 'is-invalid'">
+                    <option value="">Choose a subject</option>
+                    <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.name}">Subject</option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{subjectId}">Error</div>
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="publicGroup" th:field="*{publicGroup}">
+                    <label class="form-check-label" for="publicGroup">Public group (anyone can join without approval)</label>
+                </div>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="description">What will you study together?</label>
+                <textarea class="form-control" id="description" rows="3" th:field="*{description}" maxlength="500"
+                          th:classappend="${#fields.hasErrors('description')} ? 'is-invalid'"></textarea>
+                <div class="invalid-feedback" th:errors="*{description}">Error</div>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-primary" type="submit">Create group</button>
+            <a class="btn btn-outline-secondary" th:href="@{/groups}">Cancel</a>
+        </div>
+    </form>
+</div>
+</body>
+</html>

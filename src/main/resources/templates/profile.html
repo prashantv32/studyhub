@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Profile', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="page-head"><h1>Profile</h1></div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="panel text-center">
+                <div class="avatar avatar--lg mx-auto mb-3" th:text="${me.initial}">A</div>
+                <h2 class="h4 mb-0" th:text="${me.fullName}">Name</h2>
+                <p class="text-muted" th:text="${me.email}">email</p>
+                <span class="badge-title fs-6" th:text="${me.badge}">Contributor</span>
+                <div class="mt-3"><span class="points-pill fs-6"><i class="bi bi-lightning-charge-fill"></i><span th:text="${me.points}">0</span> points</span></div>
+                <p class="text-muted small mt-3 mb-0" th:if="${nextBadge != null}"
+                   th:text="${pointsToNext} + ' more points to reach ' + ${nextBadge}">10 more points</p>
+                <p class="text-muted small mt-3 mb-0" th:if="${nextBadge == null}">You reached the top badge. Thank you for helping others study.</p>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="stat-strip mb-3" style="grid-template-columns: repeat(3, 1fr)">
+                <div><div class="num" th:text="${uploadCount}">0</div><div class="lbl">Notes uploaded</div></div>
+                <div><div class="num" th:text="${downloadCount}">0</div><div class="lbl">Downloads received</div></div>
+                <div><div class="num" th:text="${groupCount}">0</div><div class="lbl">Groups joined</div></div>
+            </div>
+            <form class="panel" th:action="@{/profile}" method="post">
+                <h2 class="h5">Edit name</h2>
+                <div class="d-flex gap-2">
+                    <input class="form-control" type="text" name="fullName" th:value="${me.fullName}" maxlength="60" required aria-label="Full name">
+                    <button class="btn btn-primary text-nowrap" type="submit">Save changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

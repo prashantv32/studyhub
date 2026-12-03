@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Home', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="page-head">
+        <div>
+            <h1>Hi, <span th:text="${#strings.arraySplit(me.fullName, ' ')[0]}">Student</span></h1>
+            <p>Share what you know and find what you need before the exam.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-primary" th:href="@{/notes/new}"><i class="bi bi-cloud-arrow-up me-1"></i>Upload a note</a>
+            <a class="btn btn-outline-primary" th:href="@{/groups}"><i class="bi bi-people me-1"></i>Find a study group</a>
+        </div>
+    </div>
+
+    <div class="stat-strip mb-4">
+        <div><div class="num" th:text="${uploadCount}">0</div><div class="lbl">Notes uploaded</div></div>
+        <div><div class="num" th:text="${downloadCount}">0</div><div class="lbl">Downloads of your notes</div></div>
+        <div><div class="num" th:text="${me.points}">0</div><div class="lbl">Points, <span th:text="${me.badge}">Newcomer</span></div></div>
+        <div><div class="num" th:text="${groupCount}">0</div><div class="lbl">Study groups joined</div></div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <h2 class="h4 mb-3">Trending notes</h2>
+            <div class="empty" th:if="${#lists.isEmpty(trending)}">
+                <i class="bi bi-journal-plus"></i>
+                No notes yet. Be the first to upload one.
+            </div>
+            <div class="row row-cols-1 row-cols-md-2 g-3" th:unless="${#lists.isEmpty(trending)}">
+                <div class="col" th:each="n : ${trending}">
+                    <div th:replace="~{fragments/components :: noteCard(${n})}"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4">
+            <h2 class="h4 mb-3">My study groups</h2>
+            <div class="empty" th:if="${#lists.isEmpty(myGroups)}">
+                <i class="bi bi-people"></i>
+                You haven't joined a group yet.
+                <div class="mt-2"><a th:href="@{/groups}">Browse groups</a></div>
+            </div>
+            <div class="panel p-0" th:unless="${#lists.isEmpty(myGroups)}">
+                <a class="d-flex align-items-center gap-3 p-3 text-decoration-none border-bottom" th:each="m : ${myGroups}"
+                   th:href="@{/groups/{id}(id=${m.group.id})}">
+                    <span class="avatar" th:text="${#strings.substring(m.group.name, 0, 1)}">G</span>
+                    <span>
+                        <strong class="d-block" th:text="${m.group.name}">Group</strong>
+                        <small class="text-muted" th:text="${m.group.subject.name}">Subject</small>
+                    </span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

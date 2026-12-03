@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Leaderboard', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="page-head">
+        <div>
+            <h1>Leaderboard</h1>
+            <p>Points: 10 per upload, 2 per download of your notes, 5 for each 5-star rating.</p>
+        </div>
+    </div>
+
+    <div class="empty" th:if="${#lists.isEmpty(podium)}">
+        <i class="bi bi-trophy"></i>
+        No students on the board yet. Upload a note to get the first points.
+    </div>
+
+    <div class="podium" th:unless="${#lists.isEmpty(podium)}">
+        <div class="podium__item" th:each="u, st : ${podium}" th:classappend="'place-' + ${st.count}">
+            <div class="podium__rank" th:text="${st.count}">1</div>
+            <div class="avatar mx-auto my-2" th:text="${u.initial}">A</div>
+            <div class="fw-semibold" th:text="${u.fullName}">Name</div>
+            <div class="badge-title d-inline-block my-1" th:text="${u.badge}">Scholar</div>
+            <div><span class="points-pill"><i class="bi bi-lightning-charge-fill"></i><span th:text="${u.points}">0</span> pts</span></div>
+        </div>
+    </div>
+
+    <div class="panel p-0" th:unless="${#lists.isEmpty(rest)}">
+        <table class="table align-middle mb-0">
+            <thead><tr><th style="width:70px">Rank</th><th>Student</th><th>Title</th><th class="text-end">Points</th></tr></thead>
+            <tbody>
+            <tr th:each="u, st : ${rest}">
+                <td th:text="${st.index + 4}">4</td>
+                <td><span class="avatar me-2" th:text="${u.initial}">A</span><span th:text="${u.fullName}">Name</span></td>
+                <td><span class="badge-title" th:text="${u.badge}">Newcomer</span></td>
+                <td class="text-end fw-semibold" th:text="${u.points}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

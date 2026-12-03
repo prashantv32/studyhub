@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Five stars for an average rating, e.g. ~{fragments/components :: stars(${note.avgRating})} -->
+<span th:fragment="stars(avg)" class="stars" aria-hidden="true"><i th:each="i : ${#numbers.sequence(1,5)}" class="bi"
+        th:classappend="${avg >= i - 0.25} ? 'bi-star-fill' : (${avg >= i - 0.75} ? 'bi-star-half' : 'bi-star')"></i></span>
+
+<!-- Index-card style note summary with a coloured spine for its subject -->
+<article th:fragment="noteCard(n)" class="note-card" th:classappend="'subj-' + ${n.subject.colorIndex}">
+    <div class="note-card__top">
+        <span class="subject-tag" th:text="${n.subject.name}">Subject</span>
+        <i class="bi note-card__icon" th:classappend="${n.icon}"></i>
+    </div>
+    <h3 class="note-card__title">
+        <a class="stretched-link" th:href="@{/notes/{id}(id=${n.id})}" th:text="${n.title}">Note title</a>
+    </h3>
+    <p class="note-card__meta">
+        <span th:text="'Semester ' + ${n.semester}">Semester 3</span>
+        <span th:text="'by ' + ${n.uploader.fullName}">by Someone</span>
+    </p>
+    <div class="note-card__foot">
+        <span>
+            <span th:replace="~{fragments/components :: stars(${n.avgRating})}"></span>
+            <span th:if="${n.ratingCount > 0}" th:text="${#numbers.formatDecimal(n.avgRating, 1, 1)} + ' (' + ${n.ratingCount} + ')'">4.5 (2)</span>
+            <span th:if="${n.ratingCount == 0}">No ratings yet</span>
+        </span>
+        <span><i class="bi bi-download me-1"></i><span th:text="${n.downloads}">0</span></span>
+    </div>
+</article>
+
+</body>
+</html>

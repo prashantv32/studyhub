@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Browse notes', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="page-head">
+        <div>
+            <h1>Browse notes</h1>
+            <p><span th:text="${totalNotes}">0</span> notes match your filters.</p>
+        </div>
+        <a class="btn btn-primary" th:href="@{/notes/new}"><i class="bi bi-cloud-arrow-up me-1"></i>Upload a note</a>
+    </div>
+
+    <form class="filter-bar" th:action="@{/notes}" method="get">
+        <input class="form-control" type="search" name="q" th:value="${q}" placeholder="Search title, tag or description" aria-label="Search">
+        <select class="form-select" name="subject" aria-label="Subject">
+            <option value="">All subjects</option>
+            <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.name}"
+                    th:selected="${subjectId != null and subjectId == s.id}">Subject</option>
+        </select>
+        <select class="form-select" name="semester" aria-label="Semester">
+            <option value="">Any semester</option>
+            <option th:each="i : ${#numbers.sequence(1, 8)}" th:value="${i}" th:text="'Semester ' + ${i}"
+                    th:selected="${semester != null and semester == i}">Semester</option>
+        </select>
+        <select class="form-select" name="sort" aria-label="Sort by">
+            <option value="new" th:selected="${sort == 'new'}">Newest</option>
+            <option value="top" th:selected="${sort == 'top'}">Top rated</option>
+            <option value="downloads" th:selected="${sort == 'downloads'}">Most downloaded</option>
+        </select>
+        <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Apply</button>
+    </form>
+
+    <div class="empty" th:if="${#lists.isEmpty(notes)}">
+        <i class="bi bi-search"></i>
+        No notes found. Try a different keyword or clear the filters.
+        <div class="mt-2"><a th:href="@{/notes}">Clear filters</a></div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3" th:unless="${#lists.isEmpty(notes)}">
+        <div class="col" th:each="n : ${notes}">
+            <div th:replace="~{fragments/components :: noteCard(${n})}"></div>
+        </div>
+    </div>
+
+    <nav class="mt-4" th:if="${totalPages > 1}" aria-label="Pages">
+        <ul class="pagination justify-content-center">
+            <li class="page-item" th:classappend="${pageNo == 0} ? 'disabled'">
+                <a class="page-link" th:href="@{/notes(q=${q},subject=${subjectId},semester=${semester},sort=${sort},page=${pageNo - 1})}">Previous</a>
+            </li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}" th:classappend="${i == pageNo} ? 'active'">
+                <a class="page-link" th:href="@{/notes(q=${q},subject=${subjectId},semester=${semester},sort=${sort},page=${i})}" th:text="${i + 1}">1</a>
+            </li>
+            <li class="page-item" th:classappend="${pageNo + 1 >= totalPages} ? 'disabled'">
+                <a class="page-link" th:href="@{/notes(q=${q},subject=${subjectId},semester=${semester},sort=${sort},page=${pageNo + 1})}">Next</a>
+            </li>
+        </ul>
+    </nav>
+</div>
+</body>
+</html>

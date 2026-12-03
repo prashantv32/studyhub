@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Upload a note', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="page-head">
+        <div>
+            <h1>Upload a note</h1>
+            <p>You earn 10 points for every note, plus 2 for each download.</p>
+        </div>
+    </div>
+
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}">Error</div>
+
+    <form class="panel" th:action="@{/notes}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate>
+        <div class="row g-3">
+            <div class="col-12">
+                <label class="form-label" for="title">Title</label>
+                <input class="form-control" type="text" id="title" th:field="*{title}" maxlength="100"
+                       placeholder="e.g. Trees and Graphs: one-page cheat sheet"
+                       th:classappend="${#fields.hasErrors('title')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{title}">Error</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="subjectId">Subject</label>
+                <select class="form-select" id="subjectId" th:field="*{subjectId}"
+                        th:classappend="${#fields.hasErrors('subjectId')} ? 'is-invalid'">
+                    <option value="">Choose a subject</option>
+                    <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.name}">Subject</option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{subjectId}">Error</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="semester">Semester</label>
+                <select class="form-select" id="semester" th:field="*{semester}"
+                        th:classappend="${#fields.hasErrors('semester')} ? 'is-invalid'">
+                    <option value="">Choose a semester</option>
+                    <option th:each="i : ${#numbers.sequence(1, 8)}" th:value="${i}" th:text="'Semester ' + ${i}">Semester</option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{semester}">Error</div>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="description">Description</label>
+                <textarea class="form-control" id="description" rows="4" th:field="*{description}" maxlength="1000"
+                          placeholder="What does this note cover? Who is it useful for?"
+                          th:classappend="${#fields.hasErrors('description')} ? 'is-invalid'"></textarea>
+                <div class="invalid-feedback" th:errors="*{description}">Error</div>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="tags">Tags <span class="text-muted fw-normal">(optional, separated by commas)</span></label>
+                <input class="form-control" type="text" id="tags" th:field="*{tags}" maxlength="200" placeholder="e.g. trees, graphs, revision">
+                <div class="invalid-feedback d-block" th:errors="*{tags}">Error</div>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="file">File</label>
+                <div class="dropzone" id="dropzone">
+                    <i class="bi bi-cloud-arrow-up"></i>
+                    <div><strong>Drop a file here or click to choose</strong></div>
+                    <small>PDF, DOCX, PPTX, JPG or PNG, up to 10 MB</small>
+                    <div id="fileInfo" class="mt-2 fw-semibold"></div>
+                    <img id="imgPreview" alt="" hidden>
+                    <input type="file" id="file" name="file" accept=".pdf,.docx,.pptx,.jpg,.jpeg,.png" required>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-upload me-1"></i>Upload note</button>
+            <a class="btn btn-outline-secondary" th:href="@{/notes}">Cancel</a>
+        </div>
+    </form>
+
+    <script>
+        (function () {
+            var input = document.getElementById('file');
+            var zone = document.getElementById('dropzone');
+            var info = document.getElementById('fileInfo');
+            var img = document.getElementById('imgPreview');
+            input.addEventListener('change', function () {
+                var f = input.files[0];
+                img.hidden = true;
+                if (!f) { info.textContent = ''; return; }
+                info.textContent = f.name + ' (' + (f.size / 1024 / 1024).toFixed(2) + ' MB)';
+                if (f.type.indexOf('image/') === 0) {
+                    img.src = URL.createObjectURL(f);
+                    img.hidden = false;
+                }
+            });
+            ['dragenter', 'dragover'].forEach(function (e) {
+                zone.addEventListener(e, function () { zone.classList.add('is-over'); });
+            });
+            ['dragleave', 'drop'].forEach(function (e) {
+                zone.addEventListener(e, function () { zone.classList.remove('is-over'); });
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

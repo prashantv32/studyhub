@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('Study groups', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="page-head">
+        <div>
+            <h1>Study groups</h1>
+            <p>Join a group to share notes, ask questions and plan sessions together.</p>
+        </div>
+        <a class="btn btn-primary" th:href="@{/groups/new}"><i class="bi bi-plus-lg me-1"></i>Create a group</a>
+    </div>
+
+    <form class="d-flex gap-2 mb-4" th:action="@{/groups}" method="get">
+        <input class="form-control" type="search" name="q" th:value="${q}" placeholder="Search groups by name" aria-label="Search groups">
+        <button class="btn btn-outline-primary" type="submit">Search</button>
+    </form>
+
+    <div class="empty" th:if="${#lists.isEmpty(cards)}">
+        <i class="bi bi-people"></i>
+        No groups found. Create the first one.
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3" th:unless="${#lists.isEmpty(cards)}">
+        <div class="col" th:each="c : ${cards}">
+            <div class="group-card" th:classappend="'subj-' + ${c.group.subject.colorIndex}">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="subject-tag" th:text="${c.group.subject.name}">Subject</span>
+                    <span class="text-muted small">
+                        <i class="bi" th:classappend="${c.group.publicGroup} ? 'bi-globe2' : 'bi-lock'"></i>
+                        <span th:text="${c.group.publicGroup} ? 'Public' : 'Private'">Public</span>
+                    </span>
+                </div>
+                <h3 class="h5 mb-0"><a class="text-decoration-none" th:href="@{/groups/{id}(id=${c.group.id})}" th:text="${c.group.name}">Group</a></h3>
+                <p class="text-muted mb-0" th:text="${#strings.abbreviate(c.group.description, 110)}">Description</p>
+                <div class="text-muted small">
+                    <i class="bi bi-people me-1"></i><span th:text="${c.members} + ' of ' + ${c.group.maxMembers} + ' members'">3 of 20 members</span>
+                </div>
+                <div class="mt-auto pt-2 d-flex gap-2 align-items-center">
+                    <a class="btn btn-sm btn-outline-primary" th:href="@{/groups/{id}(id=${c.group.id})}">Open</a>
+                    <span class="badge text-bg-success" th:if="${c.state == 'OWNER'}">You own this</span>
+                    <span class="badge text-bg-success" th:if="${c.state == 'MEMBER'}">Joined</span>
+                    <span class="badge text-bg-warning" th:if="${c.state == 'PENDING'}">Request pending</span>
+                    <form th:if="${c.state == 'NONE'}" th:action="@{/groups/{id}/join(id=${c.group.id})}" method="post">
+                        <button class="btn btn-sm btn-primary" type="submit"
+                                th:text="${c.group.publicGroup} ? 'Join group' : 'Request to join'">Join group</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

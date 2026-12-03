@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page(${note.title}, ~{::#page})}">
+<body>
+<div id="page" th:classappend="'subj-' + ${note.subject.colorIndex}">
+    <div class="alert alert-warning" th:if="${note.removed}">
+        <i class="bi bi-eye-slash me-1"></i>This note has been removed. Only admins can see it.
+    </div>
+
+    <div class="row g-4">
+        <!-- Left: preview and description -->
+        <div class="col-lg-7">
+            <iframe class="preview-frame" th:if="${note.pdf}" th:src="@{/notes/{id}/view(id=${note.id})}" title="Note preview"></iframe>
+            <img class="preview-img" th:if="${note.image}" th:src="@{/notes/{id}/view(id=${note.id})}" th:alt="${note.title}">
+            <div class="no-preview" th:unless="${note.previewable}">
+                <i class="bi" th:classappend="${note.icon}"></i>
+                <p class="mt-2 mb-0">No preview for this file type.<br>Download it to open it on your device.</p>
+            </div>
+
+            <div class="panel mt-3">
+                <h2 class="h5">About this note</h2>
+                <p th:text="${note.description}" style="white-space: pre-line">Description</p>
+                <div class="d-flex flex-wrap gap-2" th:if="${note.tagList.length > 0}">
+                    <span class="badge text-bg-light border" th:each="t : ${note.tagList}" th:text="'#' + ${t}">#tag</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: facts, actions, discussion -->
+        <div class="col-lg-5">
+            <div class="panel">
+                <span class="subject-tag" th:text="${note.subject.name}">Subject</span>
+                <h1 class="h3 mt-2" th:text="${note.title}">Note title</h1>
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="avatar" th:text="${note.uploader.initial}">A</span>
+                    <div>
+                        <div class="fw-semibold">
+                            <span th:text="${note.uploader.fullName}">Uploader</span>
+                            <span class="badge-title ms-1" th:text="${note.uploader.badge}">Contributor</span>
+                        </div>
+                        <small class="text-muted"
+                               th:text="'Semester ' + ${note.semester} + ', uploaded ' + ${#temporals.format(note.createdAt, 'dd MMM yyyy')}">Semester 3</small>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-3 mb-3 text-muted">
+                    <span>
+                        <span th:replace="~{fragments/components :: stars(${note.avgRating})}"></span>
+                        <span th:if="${note.ratingCount > 0}" th:text="${#numbers.formatDecimal(note.avgRating, 1, 1)} + ' (' + ${note.ratingCount} + ')'">4.5</span>
+                        <span th:if="${note.ratingCount == 0}">No ratings yet</span>
+                    </span>
+                    <span><i class="bi bi-download me-1"></i><span th:text="${note.downloads}">0</span> downloads</span>
+                    <span><i class="bi bi-file-earmark me-1"></i><span th:text="${note.sizeLabel}">1 MB</span></span>
+                </div>
+
+                <div class="d-flex gap-2 mb-3">
+                    <a class="btn btn-primary flex-grow-1" th:href="@{/notes/{id}/download(id=${note.id})}">
+                        <i class="bi bi-download me-1"></i>Download
+                    </a>
+                    <form th:action="@{/notes/{id}/bookmark(id=${note.id})}" method="post">
+                        <button class="btn btn-outline-primary" type="submit">
+                            <i class="bi me-1" th:classappend="${bookmarked} ? 'bi-bookmark-fill' : 'bi-bookmark'"></i>
+                            <span th:text="${bookmarked} ? 'Saved' : 'Save'">Save</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Rating: five submit buttons, no JavaScript needed -->
+                <form class="d-flex align-items-center gap-1 mb-2" th:unless="${isOwner}"
+                      th:action="@{/notes/{id}/rate(id=${note.id})}" method="post">
+                    <button th:each="i : ${#numbers.sequence(1, 5)}" type="submit" name="stars" th:value="${i}"
+                            class="star-btn" th:classappend="${myStars != null and myStars >= i} ? 'on'"
+                            th:attr="aria-label=${i} + ' stars'"><i class="bi bi-star-fill"></i></button>
+                    <small class="text-muted ms-2" th:text="${myStars != null} ? 'Your rating: ' + ${myStars} : 'Rate this note'">Rate this note</small>
+                </form>
+                <p class="text-muted small mb-2" th:if="${isOwner}">This is your note, so you can't rate it.</p>
+
+                <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-3">
+                    <button class="btn btn-link text-danger p-0" type="button" th:unless="${isOwner}"
+                            data-bs-toggle="collapse" data-bs-target="#reportBox">
+                        <i class="bi bi-flag me-1"></i>Report a problem
+                    </button>
+                    <span th:if="${isOwner}"></span>
+                    <form th:if="${canRemove and !note.removed}" th:action="@{/notes/{id}/delete(id=${note.id})}" method="post"
+                          onsubmit="return confirm('Remove this note? This cannot be undone.');">
+                        <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash me-1"></i>Remove note</button>
+                    </form>
+                </div>
+                <div class="collapse mt-2" id="reportBox" th:unless="${isOwner}">
+                    <form th:action="@{/notes/{id}/report(id=${note.id})}" method="post">
+                        <textarea class="form-control mb-2" name="reason" rows="2" maxlength="300" required
+                                  placeholder="What is wrong with this note? (wrong content, copyright, spam)"></textarea>
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Send report</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="panel mt-3">
+                <h2 class="h5 mb-3">Discussion <span class="text-muted fw-normal" th:text="'(' + ${#lists.size(comments)} + ')'">(0)</span></h2>
+                <form class="mb-3" th:action="@{/notes/{id}/comment(id=${note.id})}" method="post">
+                    <textarea class="form-control mb-2" name="text" rows="2" maxlength="500" required
+                              placeholder="Ask a question or say what helped you"></textarea>
+                    <button class="btn btn-sm btn-primary" type="submit">Post comment</button>
+                </form>
+                <p class="text-muted mb-0" th:if="${#lists.isEmpty(comments)}">No comments yet. Start the conversation.</p>
+                <div class="comment" th:each="c : ${comments}">
+                    <span class="avatar" th:text="${c.author.initial}">A</span>
+                    <div>
+                        <strong th:text="${c.author.fullName}">Name</strong>
+                        <small class="text-muted ms-1" th:text="${#temporals.format(c.createdAt, 'dd MMM yyyy')}">date</small>
+                        <p class="mb-0" th:text="${c.text}">Comment</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
